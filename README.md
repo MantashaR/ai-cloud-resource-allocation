@@ -55,6 +55,30 @@ Open http://localhost:8505. Same pages as v4, made more realistic:
 On the real Wikipedia traffic the AI is 12% cheaper than normal autoscaling but slow slightly more often
 (2.0% vs 0.2% of the time), because that traffic is smooth. On the event days it is both cheaper and faster.
 
+### Live Prometheus on your own computer (no Docker needed)
+
+The dashboard's **📡 Live Prometheus** option reads CPU, memory and request history from a Prometheus server
+with real PromQL queries. To run one locally on Windows:
+
+1. Download Prometheus for Windows (`prometheus-<version>.windows-amd64.zip` from the official
+   [releases page](https://github.com/prometheus/prometheus/releases)) and put `prometheus.exe` and
+   `promtool.exe` in the `prometheus/` folder.
+2. Load 28 days of history: `python tools/prometheus_history.py`. It takes real hourly Hindi Wikipedia traffic,
+   turns it into the metrics a Kubernetes website reports (`container_cpu_usage_seconds_total`,
+   `container_memory_working_set_bytes`, `http_requests_total` for pods `web-1..3` in namespace `default`),
+   moves the timestamps so the history ends now, and imports it with Prometheus's own backfill tool
+   (`promtool tsdb create-blocks-from openmetrics`). A new cluster would need weeks to collect this much history.
+3. Start it:
+   ```bash
+   cd prometheus
+   prometheus.exe --config.file=prometheus.yml --storage.tsdb.path=data --storage.tsdb.retention.time=90d --web.listen-address=127.0.0.1:9090
+   ```
+4. In the dashboard pick **📡 Live Prometheus**, keep the defaults (`http://localhost:9090`, `default`,
+   `pod=~"web-.*"`, 28 days) and press **Fetch**.
+
+Open http://localhost:9090 and try the query `sum(rate(container_cpu_usage_seconds_total{pod=~"web-.*"}[5m]))`
+to see the same data as a Prometheus graph.
+
 ## Run with Docker
 
 ```bash

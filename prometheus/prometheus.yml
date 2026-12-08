@@ -1,0 +1,9 @@
+# Local Prometheus for the dashboard's "Live Prometheus" option.
+# History (28 days of web-1..3 metrics) is imported by tools/prometheus_history.py.
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: prometheus          # Prometheus monitors itself, so the server shows live data too
+    static_configs:
+      - targets: ["localhost:9090"]

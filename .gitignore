@@ -4,3 +4,10 @@ __pycache__/
 
 # Windows launchers (kept locally, not in the repo)
 *.bat
+
+# local Prometheus: program files and database stay on this computer
+prometheus/*.exe
+prometheus/data/
+prometheus/_download/
+prometheus/_import/
+prometheus/*.log

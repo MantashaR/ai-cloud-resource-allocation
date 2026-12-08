@@ -255,7 +255,7 @@ else:
     p_url = a.text_input("Prometheus URL", "http://localhost:9090")
     p_ns = b.text_input("Kubernetes namespace", "default")
     p_sel = c.text_input("Pod selector (PromQL)", 'pod=~"web-.*"')
-    p_days = d.number_input("Days", MIN_DAYS, 60, 14)
+    p_days = d.number_input("Days", MIN_DAYS, 60, 28)
     with src_box.expander("🔑 Bearer token (only if your Prometheus needs a login)"):
         p_tok = st.text_input("Token", type="password")
     src_box.caption("Reads CPU (`container_cpu_usage_seconds_total`), memory (`container_memory_working_set_bytes`) "
