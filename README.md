@@ -19,6 +19,25 @@ streamlit run app_v3.py --server.port 8503
 Open http://localhost:8503. For the full technical dashboard (8 tabs) run `streamlit run app.py`
 instead; it opens at http://localhost:8501.
 
+### Dashboard v4 (new features)
+
+```bash
+streamlit run app_v4.py --server.port 8504
+```
+Open http://localhost:8504. On top of v3 it adds:
+
+| Feature | What it shows |
+|---|---|
+| 🎬 Live control room | Replays a day minute by minute: fixed servers vs normal autoscaling vs our AI, side by side |
+| 🔍 Why the AI predicts | Permutation importance: which clues (yesterday, last week, time of day, recent trend) drive the forecast |
+| 🚨 Alert feed | Each anomaly with what the AI did about it and what an engineer should check |
+| ☁️ Best cloud | Monthly bill on AWS, Azure and GCP, plus an on-demand base + spot burst plan |
+| 🌱 Green AI | Energy and CO₂ per method and per region (Cloud Carbon Footprint method) |
+| 📄 PDF report | One-click results report (costs, clouds, carbon, decisions, alerts) |
+| 📡 Data sources | Built-in situations, your own CSV, or live metrics from Prometheus / Kubernetes |
+
+Cloud prices and carbon coefficients are approximate public figures and can be edited in the dashboard.
+
 ## Run with Docker
 
 ```bash
@@ -60,6 +79,7 @@ Anomaly detection found 26 of 27 injected anomalies across 9 scenario/seed runs,
 ## Project structure
 
 ```
+app_v4.py            Dashboard v4: v3 + live 3-way replay, alerts, multi-cloud, carbon, PDF report, CSV/Prometheus
 app_v3.py            Easy-to-read dashboard: guided pages, Next/Back buttons, dark mode switch
 app_v2.py            Earlier version of the easy dashboard
 app.py               Full technical dashboard (8 tabs)
@@ -69,6 +89,8 @@ core/simulator.py    Workload generator, Kubernetes-style cluster simulator, lat
 core/ai_models.py    Forecaster, conformal calibration, predictive policy, Q-learning agent, HPA stabilizer
 core/anomaly.py      Robust-covariance anomaly detector + validation against injected anomalies
 core/pipeline.py     End-to-end experiment, explainable decisions, what-if engine
+core/extras.py       Multi-cloud + spot pricing, carbon footprint, PDF report
+core/prometheus.py   Reads real CPU / memory / request metrics from Prometheus
 ```
 
 ## Method
