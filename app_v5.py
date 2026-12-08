@@ -5,6 +5,7 @@ real-world server size / start-up time, prices in Rs for Indian cloud regions.
 Run:  streamlit run app_v5.py --server.port 8505
 """
 import hashlib
+from urllib.parse import urlencode
 import re
 import time
 import numpy as np
@@ -277,6 +278,50 @@ else:
         st.warning(f"Prometheus has only {len(pw) / STEPS_PER_DAY:.1f} days of data. The AI needs at least "
                    f"{MIN_DAYS} days of history to learn daily and weekly patterns.")
         st.stop()
+    pw_ist = pw.assign(time=pd.to_datetime(pw["time"]) + pd.Timedelta(hours=5, minutes=30))  # Prometheus = UTC
+
+    with st.expander("📡 What Prometheus sent us: easy view (last 2 days, Indian time)", expanded=True):
+        st.markdown("These are the **same numbers you see on the Prometheus page**, drawn simply. Each wave is one "
+                    "day: quiet at night, busy in the evening. The AI learns from all of it.")
+        last = pw_ist[pw_ist["time"] >= pw_ist["time"].max() - pd.Timedelta(days=2)]
+        easy = [("cpu", "⚙️ CPUs used by the website", "CPUs", "#3B82F6",
+                 'sum(rate(container_cpu_usage_seconds_total{pod=~"web-.*"}[5m]))'),
+                ("requests", "👥 Visitors per second", "visitors / sec", "#10B981",
+                 'sum(rate(http_requests_total{pod=~"web-.*"}[5m]))'),
+                ("memory", "🧠 Memory used", "GB", "#EC4899",
+                 'sum(container_memory_working_set_bytes{pod=~"web-.*"}) / 1073741824')]
+        for col, (key, title, unit, colr, query) in zip(st.columns(3), easy):
+            if key not in last:
+                col.info(f"{title}: not reported by this app")
+                continue
+            fig = go.Figure(go.Scatter(x=last["time"], y=last[key], fill="tozeroy", line=dict(color=colr, width=2),
+                                       hovertemplate="%{x|%a %d %b, %I:%M %p}<br>%{y:.1f} " + unit + "<extra></extra>"))
+            fig.update_layout(title=title, height=250, margin=dict(t=40, b=10, l=10, r=10), yaxis_title=unit,
+                              xaxis=dict(tickformat="%I %p\n%a %d"), plot_bgcolor="rgba(0,0,0,0)",
+                              paper_bgcolor="rgba(0,0,0,0)", showlegend=False)
+            if dark:
+                fig.update_layout(template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)",
+                                  plot_bgcolor="rgba(0,0,0,0)", font_color="#E5E7EB")
+            col.plotly_chart(fig, width="stretch", theme=None if dark else "streamlit")
+            col.caption(f"Now: **{last[key].iloc[-1]:.1f} {unit}** · peak: **{last[key].max():.1f}**  \n"
+                        f"PromQL: `{query}`")
+        _sel = p_sel or 'pod=~".*"'
+        _panels = [(f'label_replace(sum(rate(container_cpu_usage_seconds_total{{{_sel}}}[5m])), "graph", '
+                    f'"1. Total CPUs used by the website", "", "")', "lines"),
+                   (f'sum by (pod) (rate(container_cpu_usage_seconds_total{{{_sel}}}[5m]))', "stacked"),
+                   (f'label_replace(sum(rate(http_requests_total{{{_sel}}}[5m])), "graph", '
+                    f'"3. Visitors (requests) per second", "", "")', "lines"),
+                   (f'label_replace(sum(container_memory_working_set_bytes{{{_sel}}}) / 1073741824, "graph", '
+                    f'"4. Memory used (GB)", "", "")', "lines")]
+        _q = []
+        for _i, (_e, _m) in enumerate(_panels):
+            _q += [(f"g{_i}.expr", _e), (f"g{_i}.tab", "graph"), (f"g{_i}.range_input", "2d"),
+                   (f"g{_i}.display_mode", _m), (f"g{_i}.show_tree", "0")]
+        st.link_button("📊 Open the same data in Prometheus (4 clear graphs)",
+                       p_url.rstrip("/") + "/query?" + urlencode(_q))
+        st.caption("Tip: Prometheus shows UTC time. Click ⚙️ (top right) → tick **Use local time** to see Indian time.")
+
+    pw = pw_ist
     wl_p = to_workload(pw, True)
     scenario_label = data_name = st.session_state.prom_name
     data_key = "prom-" + hashlib.md5(pd.util.hash_pandas_object(pw).values.tobytes()).hexdigest()
