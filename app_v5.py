@@ -19,7 +19,7 @@ from core.extras import (REGIONS, TREE_KG_PER_YEAR, CAR_KG_PER_KM, PHONE_KWH, cl
                          carbon_table, spot_split, build_pdf)
 from core.prometheus import fetch_workload
 from core.india import (CLOUDS_IN as CLOUDS, EVENTS, POD_CPU, POD_MEM, PRICE_HR_USD, BOOT_STEPS, INR_PER_USD,
-                        inr, generate_india, load_wikipedia)
+                        inr, generate_india, load_wikipedia, fetch_wikipedia, WIKI_PROJECTS)
 
 MIN_DAYS = 10   # the anomaly detector compares with last week, so it needs > 1 week of history
 
@@ -185,12 +185,34 @@ def to_workload(raw, has_time):
 
 src_box = st.container()
 if source == SOURCES[0]:
-    event_slot.caption("📊 **Real data:** hourly page views of Hindi Wikipedia by real users, 9 Nov to 7 Dec "
-                       "2026 (public Wikimedia API), in Indian time, spread over 5-minute steps. Busiest hour = "
-                       "55 CPUs.")
-    scenario_label = data_name = "Real traffic: Hindi Wikipedia"
-    data_key = "wiki-hi"
-    R = train(data_key, load_wikipedia)
+    wiki_site = event_slot.selectbox("Website", list(WIKI_PROJECTS), key="wiki_site")
+    if event_slot.button("🔄 Fetch latest real data", width="stretch",
+                         help="Downloads the last 28 days of real hourly visitors from the public Wikimedia API"):
+        try:
+            with st.spinner(f"Downloading real visitor numbers of {wiki_site} from Wikimedia ..."):
+                st.session_state.wiki_live = (wiki_site, fetch_wikipedia(WIKI_PROJECTS[wiki_site]))
+        except RuntimeError as exc:
+            st.session_state.pop("wiki_live", None)
+            event_slot.warning(f"⚠️ {exc}. Using the saved Hindi Wikipedia data instead.")
+    live = st.session_state.get("wiki_live")
+    if live and live[0] == wiki_site:
+        wraw = live[1]
+        a_, b_ = wraw["time_utc"].min(), wraw["time_utc"].max()
+        event_slot.caption(f"🟢 **Live real data:** hourly page views of {wiki_site} by real users, "
+                           f"{a_:%d %b} to {b_:%d %b %Y}, downloaded just now from the Wikimedia API. Shown in "
+                           f"Indian time, spread over 5-minute steps. Busiest hour = 55 CPUs.")
+        scenario_label = data_name = f"Real traffic (live): {wiki_site}"
+        data_key = f"wiki-live-{WIKI_PROJECTS[wiki_site]}-{b_:%Y%m%d%H}"
+        R = train(data_key, lambda: load_wikipedia(raw=wraw))
+    else:
+        if wiki_site != "Hindi Wikipedia":
+            event_slot.info(f"Press **🔄 Fetch** to download {wiki_site}. Showing the saved Hindi data until then.")
+        event_slot.caption("📊 **Real data (saved copy):** hourly page views of Hindi Wikipedia by real users, "
+                           "9 Nov to 7 Dec 2026, from the public Wikimedia API. Shown in Indian time, spread over "
+                           "5-minute steps. Busiest hour = 55 CPUs.")
+        scenario_label = data_name = "Real traffic: Hindi Wikipedia"
+        data_key = "wiki-hi"
+        R = train(data_key, load_wikipedia)
 
 elif source == SOURCES[1]:
     situation = event_slot.radio("Pick an Indian event:", list(EVENTS))

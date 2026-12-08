@@ -166,7 +166,42 @@ def generate_india(kind="diwali", seed=42, days=28):
 # --------------------------------------------------------------------------
 # Real traffic: Hindi Wikipedia hourly page views
 # --------------------------------------------------------------------------
-def load_wikipedia(seed=42, peak_cpu=55):
+WIKI_PROJECTS = {
+    "Hindi Wikipedia": "hi.wikipedia",
+    "English Wikipedia": "en.wikipedia",
+    "Tamil Wikipedia": "ta.wikipedia",
+    "Bengali Wikipedia": "bn.wikipedia",
+    "Marathi Wikipedia": "mr.wikipedia",
+}
+
+
+def fetch_wikipedia(project="hi.wikipedia", days=28, timeout=90):
+    """Download the latest real hourly page views (human users) from the public Wikimedia API.
+
+    Returns a DataFrame with columns time_utc, views. Raises RuntimeError on any problem.
+    """
+    import json
+    from datetime import datetime, timedelta, timezone
+    from urllib.request import Request, urlopen
+
+    end = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0) - timedelta(hours=3)
+    start = end - timedelta(days=days)
+    url = (f"https://wikimedia.org/api/rest_v1/metrics/pageviews/aggregate/{project}/all-access/user/hourly/"
+           f"{start:%Y%m%d%H}/{end:%Y%m%d%H}")
+    try:
+        req = Request(url, headers={"User-Agent": "ai-cloud-allocator-student-project/1.0",
+                                    "Accept": "application/json"})
+        with urlopen(req, timeout=timeout) as resp:
+            items = json.loads(resp.read().decode("utf-8")).get("items", [])
+    except Exception as exc:                       # no internet, timeout, API down ...
+        raise RuntimeError(f"Could not download from Wikimedia: {exc}") from exc
+    if len(items) < 10 * 24:
+        raise RuntimeError(f"Wikimedia returned only {len(items)} hours of data")
+    return pd.DataFrame({"time_utc": pd.to_datetime([x["timestamp"] for x in items], format="%Y%m%d%H"),
+                         "views": [int(x["views"]) for x in items]})
+
+
+def load_wikipedia(seed=42, peak_cpu=55, raw=None):
     """Real hourly page views -> 5-minute workload.
 
     Wikimedia publishes views per hour (UTC). We convert to Indian time, spread
@@ -174,7 +209,8 @@ def load_wikipedia(seed=42, peak_cpu=55):
     small noise, and size the app so the busiest hour needs `peak_cpu` vCPU.
     The day-to-day and hour-to-hour pattern is 100% real.
     """
-    raw = pd.read_csv(WIKI_FILE, parse_dates=["time_utc"])
+    if raw is None:
+        raw = pd.read_csv(WIKI_FILE, parse_dates=["time_utc"])
     s = raw.set_index(raw["time_utc"] + pd.Timedelta(hours=5, minutes=30))["views"].astype(float)
     s.index.name = "time"
     fine = s.resample(f"{STEP_MIN}min").asfreq()
