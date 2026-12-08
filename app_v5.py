@@ -24,7 +24,7 @@ from core.india import (CLOUDS_IN as CLOUDS, EVENTS, POD_CPU, POD_MEM, PRICE_HR_
 MIN_DAYS = 10   # the anomaly detector compares with last week, so it needs > 1 week of history
 
 st.set_page_config(page_title="AI Cloud Resource Allocation", page_icon="☁️", layout="wide",
-                   initial_sidebar_state="collapsed")
+                   initial_sidebar_state="expanded")
 
 STATIC, REACTIVE, PREDICT = "Static (peak provisioning)", "Reactive (HPA threshold)", "AI Predictive (ML forecast)"
 ORDER = [STATIC, REACTIVE, PREDICT, HYBRID]
@@ -81,28 +81,47 @@ st.markdown("""
 [data-testid="stToolbar"], [data-testid="stMainMenu"], [data-testid="stAppDeployButton"],
 [data-testid="stDecoration"] {display:none !important;}
 header[data-testid="stHeader"] {background:transparent; height:0;}
-.st-key-nav [data-testid="stButtonGroup"] {gap:8px; flex-wrap:wrap;}
-.st-key-nav button {font-size:1.02rem !important; font-weight:600; padding:8px 18px !important;
-       border-radius:999px !important; min-height:44px;}
+[data-testid="stSidebar"] {min-width:290px; max-width:290px;}
+[data-testid="stSidebar"] .block-container, [data-testid="stSidebarUserContent"] {padding-top:1rem;}
+[data-testid="stSidebarHeader"] {height:2.2rem; padding-top:.4rem; padding-bottom:0;}
+.brand {background:linear-gradient(120deg,#4F46E5 0%,#0EA5E9 55%,#10B981 100%); color:white; border-radius:14px;
+        padding:12px 14px; margin-bottom:6px; line-height:1.3;}
+.brand b {font-size:1.12rem;} .brand span {font-size:.8rem; opacity:.9;}
+.sbh {font-size:.78rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; opacity:.6; margin:10px 0 2px 0;}
+.st-key-nav [role="radiogroup"] {gap:2px;}
+.st-key-nav label {padding:6px 10px; border-radius:10px; width:100%;}
+.st-key-nav label:has(input:checked) {background:rgba(79,70,229,.12); font-weight:700;}
+.topbar {display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:0 0 10px 0;}
+.topbar .t {font-size:1.55rem; font-weight:800; background:linear-gradient(90deg,#4F46E5,#0EA5E9,#10B981);
+            -webkit-background-clip:text; background-clip:text; color:transparent;}
+.topbar .s {font-size:.92rem; opacity:.75;}
+.kpis {display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:4px 0 16px 0;}
+.kpi {border-radius:14px; padding:10px 14px; border:1px solid rgba(128,128,128,.22); background:rgba(128,128,128,.05);}
+.kpi .k {font-size:.78rem; opacity:.7;} .kpi .v {font-size:1.35rem; font-weight:800; line-height:1.25;}
+.kpi .d {font-size:.78rem; opacity:.75;}
+@media (max-width: 900px) {.kpis {grid-template-columns:repeat(2,1fr);}}
 </style>
 """, unsafe_allow_html=True)
 
 st.markdown("""
-<div class="hero">
-<h1>☁️ AI-Driven Cloud Resource Allocation & Predictive Autoscaling</h1>
-<p>An AI that decides <b>how many servers a website needs</b>. It adds servers <b>before</b> the rush,
-removes them when it's quiet, and explains every decision.</p>
-<p style="font-size:.95rem;opacity:.9">🇮🇳 Realistic setting: real Hindi Wikipedia traffic and Indian events · servers of
-2 CPU / 4 GB that take 10 min to start · prices in ₹ for AWS Mumbai, Azure Pune, Google Cloud Mumbai</p>
-</div>
+<div class="topbar hero-lite"><div class="t">☁️ AI Cloud Resource Allocation</div>
+<div class="s">Predicts traffic, adds servers <b>before</b> the rush, removes them when it's quiet, and explains every
+decision · India setting: 2 CPU / 4 GB servers that take 10 min to start, prices in ₹</div></div>
 """, unsafe_allow_html=True)
 
-top_l, top_r = st.columns([5, 1])
-SOURCES = ["🌐 Real traffic (Hindi Wikipedia)", "🇮🇳 Indian events", "📄 Upload CSV",
-           "📡 Live Prometheus / Kubernetes"]
-source = top_l.radio("Where should the data come from?", SOURCES, horizontal=True)
-dark = top_r.toggle("🌙 Dark mode", key="dark")
-report_slot = top_r.empty()
+# ---- sidebar: data, pages, dark mode, report ---------------------------------
+sb = st.sidebar
+sb.markdown('<div class="brand"><b>☁️ AI Cloud Allocator</b><br><span>Predictive autoscaling · India edition</span>'
+            '</div>', unsafe_allow_html=True)
+sb.markdown('<div class="sbh">📂 Data</div>', unsafe_allow_html=True)
+SOURCES = ["🌐 Real traffic (Wikipedia)", "🪔 Indian events", "📄 Upload CSV", "📡 Live Prometheus"]
+source = sb.radio("Where should the data come from?", SOURCES, label_visibility="collapsed")
+event_slot = sb.container()
+sb.markdown('<div class="sbh">🧭 Pages</div>', unsafe_allow_html=True)
+nav_slot = sb.container()
+sb.markdown('<div class="sbh">⚙️ Options</div>', unsafe_allow_html=True)
+dark = sb.toggle("🌙 Dark mode", key="dark")
+report_slot = sb.empty()
 if dark:
     st.markdown("""
     <style>
@@ -117,9 +136,12 @@ if dark:
     .stApp [data-testid="stExpander"] details {background:rgba(255,255,255,.04); border-color:rgba(255,255,255,.15);}
     .stApp table {background:transparent !important;}
     .stApp th, .stApp td {border-color:rgba(255,255,255,.15) !important;}
-    .st-key-nav button, .stApp button[kind="secondary"] {
+    .stApp button[kind="secondary"] {
         background:#1E293B !important; color:#E5E7EB !important; border-color:#334155 !important;}
-    .st-key-nav button[kind="segmented_controlActive"] {background:#4F46E5 !important; color:white !important;}
+    [data-testid="stSidebar"] {background:#0B1222 !important; border-right:1px solid #1E293B;}
+    [data-testid="stSidebar"] * {color:#E5E7EB;}
+    .st-key-nav label:has(input:checked) {background:rgba(129,140,248,.22);}
+    .stApp .kpi {background:rgba(255,255,255,.04); border-color:rgba(255,255,255,.14);}
     </style>""", unsafe_allow_html=True)
 @st.cache_resource(show_spinner=False)
 def result_store():
@@ -163,19 +185,19 @@ def to_workload(raw, has_time):
 
 src_box = st.container()
 if source == SOURCES[0]:
-    src_box.caption("📊 **Real data:** hourly page views of Hindi Wikipedia (hi.wikipedia.org) by real users, "
-                    "9 Nov to 7 Dec 2026, from the public Wikimedia API, shown in Indian time. Each hour is spread "
-                    "smoothly over 5-minute steps. The app is sized so the busiest hour needs 55 CPUs.")
+    event_slot.caption("📊 **Real data:** hourly page views of Hindi Wikipedia by real users, 9 Nov to 7 Dec "
+                       "2026 (public Wikimedia API), in Indian time, spread over 5-minute steps. Busiest hour = "
+                       "55 CPUs.")
     scenario_label = data_name = "Real traffic: Hindi Wikipedia"
     data_key = "wiki-hi"
     R = train(data_key, load_wikipedia)
 
 elif source == SOURCES[1]:
-    situation = src_box.radio("Pick an Indian event to test the AI on:", list(EVENTS), horizontal=True)
+    situation = event_slot.radio("Pick an Indian event:", list(EVENTS))
     scenario_label = data_name = situation
     data_key = "in-" + EVENTS[situation]
     R = train(data_key, lambda: generate_india(EVENTS[situation]))
-    src_box.caption({
+    event_slot.caption({
         "diwali": "🛍️ An online shop. A Dussehra sale two weeks earlier, then a 3-day Diwali sale that opens at "
                   "midnight with a rush, and a quiet Diwali night when everyone is celebrating.",
         "ipl": "📺 A cricket streaming app. A match every evening at 7:30 PM, double-headers on weekends, a rush at "
@@ -226,7 +248,7 @@ else:
             st.error(f"❌ {exc}")
     if "prom_wl" not in st.session_state:
         st.info("📡 Enter your Prometheus details and press **Fetch**. No cluster today? Use "
-                "**🌐 Real traffic** or **🇮🇳 Indian events** for the demo.")
+                "**🌐 Real traffic** or **🪔 Indian events** for the demo.")
         st.stop()
     pw = st.session_state.prom_wl
     if len(pw) < MIN_DAYS * STEPS_PER_DAY:
@@ -359,25 +381,39 @@ except ImportError:
 
 
 PAGES = ["🏠 Start here", "🔮 1. Predict", "⚖️ 2. Scale (live)", "🧠 3. Explain", "🚨 4. Alerts",
-         "💰 5. Money saved", "☁️ 6. Best cloud", "🌱 7. Green AI", "🧪 Try it yourself", "🏗️ Real-world setup"]
-st.session_state.setdefault("nav", PAGES[0])
-st.session_state.setdefault("last_page", PAGES[0])
-
-
-def keep_page():
-    # clicking the selected pill would deselect it; keep the last page instead
-    if st.session_state.nav is None:
-        st.session_state.nav = st.session_state.last_page
-    st.session_state.last_page = st.session_state.nav
+         "💰 5. Money saved", "☁️ 6. Best cloud", "🌱 7. Green AI", "🧪 8. Try it yourself", "🏗️ 9. Real-world setup"]
+if st.session_state.get("nav") not in PAGES:
+    st.session_state.nav = PAGES[0]
+st.session_state.last_page = st.session_state.nav
 
 
 def go_to(i):
     st.session_state.nav = st.session_state.last_page = PAGES[i]
 
 
-st.segmented_control("Pages", PAGES, key="nav", on_change=keep_page, label_visibility="collapsed")
-page = st.session_state.nav or st.session_state.last_page
-st.write("")
+with nav_slot.container(key="nav_box"):
+    st.radio("Pages", PAGES, key="nav", label_visibility="collapsed")
+page = st.session_state.nav
+
+# ---- key numbers, visible on every page -----------------------------------------
+_co2 = carbon_df()["CO2 (kg / month)"]
+_saved = cost[REACTIVE] - cost[HYBRID]
+_faster = breach[HYBRID] <= breach[REACTIVE]
+st.markdown(f"""<div class="kpis">
+  <div class="kpi"><div class="k">💰 Our AI's monthly bill</div><div class="v">{inr(cost[HYBRID])}</div>
+    <div class="d">fixed servers: {inr(cost[STATIC])}</div></div>
+  <div class="kpi"><div class="k">📉 Saved vs normal autoscaling</div>
+    <div class="v" style="color:{GOOD if _saved >= 0 else BAD}">{inr(abs(_saved))}/mo</div>
+    <div class="d">{abs(100 * _saved / cost[REACTIVE]):.0f}% {'cheaper' if _saved >= 0 else 'more expensive'} · {inr(abs(12 * _saved))} a year</div></div>
+  <div class="kpi"><div class="k">⚡ Website slow</div>
+    <div class="v" style="color:{GOOD if _faster else '#F59E0B'}">{breach[HYBRID]:.1f}% of time</div>
+    <div class="d">normal autoscaling: {breach[REACTIVE]:.1f}%</div></div>
+  <div class="kpi"><div class="k">🌱 CO₂ avoided vs fixed servers</div>
+    <div class="v" style="color:{GOOD}">{12 * (_co2[STATIC] - _co2[HYBRID]):,.0f} kg/yr</div>
+    <div class="d">{st.session_state.region}</div></div>
+</div>
+<div style="font-size:.85rem;opacity:.7;margin:-8px 0 12px 2px">📊 Data: <b>{data_name}</b> · results on
+{R['days']:.0f} days the AI never saw during training</div>""", unsafe_allow_html=True)
 
 
 def page_buttons(i):
@@ -396,15 +432,25 @@ def page_buttons(i):
 if page == PAGES[0]:
     st.subheader("The problem in one picture 🍽️")
     l, m, r = st.columns(3)
-    l.markdown("""<div class="card"><h4>🧱 Fixed servers</h4>
+    least_slow = min(breach)
+    fixed_line = ("✅ Rarely slow" if breach[STATIC] <= least_slow + 0.5
+                  else "⚠️ Still slow when traffic beats last month's peak")
+    hpa_line = ("❌ <b>Customers wait during every rush</b>" if breach[REACTIVE] > breach[HYBRID]
+                else "✅ <b>Copes well with calm, smooth traffic</b>")
+    ai_cost_line = ("✅ Cheapest overall" if cost[HYBRID] <= cost.min() + 1
+                    else "✅ Much cheaper than fixed servers")
+    ai_slow_line = (f"✅ <b>{100 * (1 - breach[HYBRID] / breach[REACTIVE]):.0f}% fewer slow moments</b>"
+                    if breach[REACTIVE] > 0 and breach[HYBRID] < breach[REACTIVE]
+                    else "⚠️ <b>Slightly more slow moments on calm traffic</b>")
+    l.markdown(f"""<div class="card"><h4>🧱 Fixed servers</h4>
     Like a restaurant that keeps <b>20 waiters every day</b>, even when only 3 tables are full.<br><br>
-    ✅ Never slow<br>❌ <b>Wastes a lot of money</b></div>""", unsafe_allow_html=True)
-    m.markdown("""<div class="card"><h4>🐢 Normal autoscaling</h4>
+    {fixed_line}<br>❌ <b>Wastes a lot of money</b></div>""", unsafe_allow_html=True)
+    m.markdown(f"""<div class="card"><h4>🐢 Normal autoscaling</h4>
     Calls extra waiters <b>only after the queue is already long</b>. They take 10 minutes to arrive.<br><br>
-    ✅ Cheaper<br>❌ <b>Customers wait during every rush</b></div>""", unsafe_allow_html=True)
-    r.markdown("""<div class="card" style="border:2px solid #10B981"><h4>🚀 Our AI</h4>
+    ✅ Cheaper than fixed<br>{hpa_line}</div>""", unsafe_allow_html=True)
+    r.markdown(f"""<div class="card" style="border:2px solid #10B981"><h4>🚀 Our AI</h4>
     Looks at past patterns, <b>predicts the rush</b> and calls waiters <b>before</b> it starts.<br><br>
-    ✅ Cheapest overall<br>✅ <b>Far fewer slow moments</b></div>""", unsafe_allow_html=True)
+    {ai_cost_line}<br>{ai_slow_line}</div>""", unsafe_allow_html=True)
 
     st.write("")
     st.subheader(f"Results: {data_name}")
@@ -438,7 +484,7 @@ if page == PAGES[0]:
     for col in c[1::2]:
         col.markdown('<div class="arrow">➜</div>', unsafe_allow_html=True)
     st.write("")
-    st.info("👉 Click **Next** at the bottom (or the buttons at the top) to go through steps **1 → 5** in order. Each one shows one step with a single chart.")
+    st.info("👉 Click **Next** at the bottom, or a page in the left menu, to go through steps **1 → 9** in order.")
     page_buttons(0)
 
 # ===========================================================================
