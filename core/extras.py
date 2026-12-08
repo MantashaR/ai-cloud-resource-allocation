@@ -106,8 +106,16 @@ def carbon_table(runs, order, names, days, pod_cpu, pod_mem, intensity):
 # --------------------------------------------------------------------------
 # PDF report
 # --------------------------------------------------------------------------
-def build_pdf(title, data_name, R, order, names, cloud_df, carbon_df, region, alerts):
-    """Return the project report as PDF bytes (uses reportlab)."""
+def build_pdf(title, data_name, R, order, names, cloud_df, carbon_df, region, alerts,
+              rate=1.0, money=None, cloud_note=None):
+    """Return the project report as PDF bytes (uses reportlab).
+
+    rate converts the engine's USD costs into the display currency; money formats an amount
+    in that currency. cloud_df is already in the display currency."""
+    import re
+    money = money or (lambda v: f"${v:,.0f}")
+    conv = lambda text: re.sub(r"\$(\d+(?:\.\d+)?)", lambda m: money(float(m.group(1)) * rate)
+                               if rate != 1.0 else m.group(0), text)
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -118,7 +126,7 @@ def build_pdf(title, data_name, R, order, names, cloud_df, carbon_df, region, al
     from reportlab.graphics.charts.barcharts import HorizontalBarChart
 
     S, C = R["summary"], R["cfg"]
-    cost = S["Monthly cost ($)"]
+    cost = S["Monthly cost ($)"] * rate
     breach = S["SLA breaches (%)"]
     ai, hpa, static = order[-1], order[1], order[0]
 
@@ -153,7 +161,7 @@ def build_pdf(title, data_name, R, order, names, cloud_df, carbon_df, region, al
     # ---- headline -----------------------------------------------------------
     el.append(Paragraph("1. Key results", h2))
     lines = [
-        f"Our AI (forecast + reinforcement learning) costs <b>${cost[ai]:,.0f} per month</b>: "
+        f"Our AI (forecast + reinforcement learning) costs <b>{money(cost[ai])} per month</b>: "
         f"<b>{100 * (1 - cost[ai] / cost[static]):.0f}% cheaper</b> than fixed servers and "
         f"<b>{100 * (1 - cost[ai] / cost[hpa]):.0f}% cheaper</b> than normal autoscaling (Kubernetes HPA style).",
         f"The website was slow <b>{breach[ai]:.1f}%</b> of the time with our AI, versus "
@@ -170,7 +178,7 @@ def build_pdf(title, data_name, R, order, names, cloud_df, carbon_df, region, al
     el.append(Spacer(1, 8))
     rows = [["Method", "Monthly bill", "Website slow", "Avg servers", "Avg CPU busy"]]
     for p in order:
-        rows.append([names[p], f"${cost[p]:,.0f}", f"{breach[p]:.1f}%", f"{S.loc[p, 'Avg pods']:.1f}",
+        rows.append([names[p], money(cost[p]), f"{breach[p]:.1f}%", f"{S.loc[p, 'Avg pods']:.1f}",
                      f"{S.loc[p, 'Avg CPU util (%)']:.0f}%"])
     el.append(table(rows, [6.2 * cm, 2.6 * cm, 2.6 * cm, 2.6 * cm, 2.6 * cm]))
 
@@ -185,7 +193,7 @@ def build_pdf(title, data_name, R, order, names, cloud_df, carbon_df, region, al
     bc.valueAxis.labels.fontSize = 7
     bc.bars[0].fillColor = colors.HexColor("#10B981")
     d.add(bc)
-    d.add(String(150, 130, "Monthly server bill ($)", fontSize=9, fillColor=colors.HexColor("#374151")))
+    d.add(String(150, 130, "Monthly server bill", fontSize=9, fillColor=colors.HexColor("#374151")))
     el += [Spacer(1, 6), d]
 
     # ---- multi-cloud ---------------------------------------------------------
@@ -193,14 +201,14 @@ def build_pdf(title, data_name, R, order, names, cloud_df, carbon_df, region, al
     piv = cloud_df.pivot_table(index="Method", columns="Cloud", values="Monthly bill ($)", sort=False)
     rows = [["Method"] + list(piv.columns)]
     for m, r in piv.iterrows():
-        rows.append([m] + [f"${v:,.0f}" for v in r.values])
+        rows.append([m] + [money(v) for v in r.values])
     el.append(table(rows, [7.2 * cm] + [3.2 * cm] * len(piv.columns), head="#0EA5E9"))
     best = cloud_df.loc[cloud_df["Monthly bill ($)"].idxmin()]
     el.append(Paragraph(f"Cheapest option: <b>{best['Method']} on {best['Cloud']}</b> at "
-                        f"<b>${best['Monthly bill ($)']:,.0f} per month</b>. Spot plan: always-needed servers "
+                        f"<b>{money(best['Monthly bill ($)'])} per month</b>. Spot plan: always-needed servers "
                         f"stay on-demand, rush-hour servers run on cheap spot VMs.", body))
-    el.append(Paragraph("Approximate list prices for a 4 vCPU / 8 GB Linux VM; real bills vary by region and "
-                        "discounts.", small))
+    el.append(Paragraph(cloud_note or "Approximate list prices for a 4 vCPU / 8 GB Linux VM; real bills vary by "
+                        "region and discounts.", small))
 
     # ---- carbon --------------------------------------------------------------
     el.append(Paragraph(f"3. Carbon footprint ({region})", h2))
@@ -226,7 +234,7 @@ def build_pdf(title, data_name, R, order, names, cloud_df, carbon_df, region, al
             when = times.iloc[int(dd["t"])].strftime("%a %d %b, %I:%M %p")
             el.append(Paragraph(f"<b>{when}: {dd['action']} {int(dd['from'])} -> {int(dd['to'])} servers</b>", body))
             for reason in dd["reasons"]:
-                el.append(Paragraph("&nbsp;&nbsp;&nbsp;- " + reason.replace("->", "to"), small))
+                el.append(Paragraph("&nbsp;&nbsp;&nbsp;- " + conv(reason).replace("->", "to"), small))
             el.append(Spacer(1, 4))
 
     # ---- alerts --------------------------------------------------------------

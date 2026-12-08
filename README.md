@@ -38,6 +38,23 @@ Open http://localhost:8504. On top of v3 it adds:
 
 Cloud prices and carbon coefficients are approximate public figures and can be edited in the dashboard.
 
+### Dashboard v5 (realistic, Indian setting)
+
+```bash
+streamlit run app_v5.py --server.port 8505
+```
+Open http://localhost:8505. Same pages as v4, made more realistic:
+
+| Change | Details |
+|---|---|
+| 🌐 Real traffic | Hourly page views of Hindi Wikipedia by real users (9 Nov to 7 Dec 2026, public Wikimedia API, saved in `data/`), in Indian time |
+| 🇮🇳 Indian events | Diwali sale (online shop), IPL match nights (streaming app), board-exam results day (results website) |
+| 🖥️ Real server size | Pods of 2 vCPU / 4 GB (AWS c6i.large size) that take 10 minutes to start (new node + image pull + warm-up) |
+| ₹ Indian prices | All costs in rupees; AWS Mumbai, Azure Central India, Google Cloud Mumbai |
+
+On the real Wikipedia traffic the AI is 12% cheaper than normal autoscaling but slow slightly more often
+(2.0% vs 0.2% of the time), because that traffic is smooth. On the event days it is both cheaper and faster.
+
 ## Run with Docker
 
 ```bash
@@ -79,6 +96,7 @@ Anomaly detection found 26 of 27 injected anomalies across 9 scenario/seed runs,
 ## Project structure
 
 ```
+app_v5.py            Dashboard v5: v4 made realistic (real traffic, Indian events, real pod size, Rs prices)
 app_v4.py            Dashboard v4: v3 + live 3-way replay, alerts, multi-cloud, carbon, PDF report, CSV/Prometheus
 app_v3.py            Easy-to-read dashboard: guided pages, Next/Back buttons, dark mode switch
 app_v2.py            Earlier version of the easy dashboard
@@ -91,6 +109,8 @@ core/anomaly.py      Robust-covariance anomaly detector + validation against inj
 core/pipeline.py     End-to-end experiment, explainable decisions, what-if engine
 core/extras.py       Multi-cloud + spot pricing, carbon footprint, PDF report
 core/prometheus.py   Reads real CPU / memory / request metrics from Prometheus
+core/india.py        v5: Indian events, real-world pod size and Rs prices, real Wikipedia traffic loader
+data/                Real hourly Hindi Wikipedia page views (source and licence in data/README.md)
 ```
 
 ## Method
