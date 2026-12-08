@@ -864,7 +864,7 @@ if page == PAGES[8]:
          "The AI re-plans in a safe simulation, without touching any real servers.")
     pct = st.slider("Change in visitors (%)", -50, 200, 30, 10)
     with st.spinner("Simulating ..."):
-        W = cached_what_if(SCENARIOS[scenario_label], pct)
+        W = cached_what_if(data_key, pct)
     (dfn, sn), (dfk, sk) = W["AI plan for new traffic"], W["Keep current plan"]
     dcost = sn["Monthly cost ($)"] - cost[HYBRID]
     fast_ai = sn["p95 response (ms)"] <= C["max_rt"]
