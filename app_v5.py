@@ -96,7 +96,7 @@ header[data-testid="stHeader"] {background:transparent; height:0;}
 .topbar .t {font-size:1.55rem; font-weight:800; background:linear-gradient(90deg,#4F46E5,#0EA5E9,#10B981);
             -webkit-background-clip:text; background-clip:text; color:transparent;}
 .topbar .s {font-size:.92rem; opacity:.75;}
-.kpis {display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:4px 0 16px 0;}
+.kpis {display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:4px 0 16px 0;}
 .kpi {border-radius:14px; padding:10px 14px; border:1px solid rgba(128,128,128,.22); background:rgba(128,128,128,.05);}
 .kpi .k {font-size:.78rem; opacity:.7;} .kpi .v {font-size:1.35rem; font-weight:800; line-height:1.25;}
 .kpi .d {font-size:.78rem; opacity:.75;}
@@ -463,7 +463,6 @@ with nav_slot.container(key="nav_box"):
 page = st.session_state.nav
 
 # ---- key numbers, visible on every page -----------------------------------------
-_co2 = carbon_df()["CO2 (kg / month)"]
 _saved = cost[REACTIVE] - cost[HYBRID]
 _faster = breach[HYBRID] <= breach[REACTIVE]
 st.markdown(f"""<div class="kpis">
@@ -475,9 +474,6 @@ st.markdown(f"""<div class="kpis">
   <div class="kpi"><div class="k">⚡ Website slow</div>
     <div class="v" style="color:{GOOD if _faster else '#F59E0B'}">{breach[HYBRID]:.1f}% of time</div>
     <div class="d">normal autoscaling: {breach[REACTIVE]:.1f}%</div></div>
-  <div class="kpi"><div class="k">🌱 CO₂ avoided vs fixed servers</div>
-    <div class="v" style="color:{GOOD}">{12 * (_co2[STATIC] - _co2[HYBRID]):,.0f} kg/yr</div>
-    <div class="d">{st.session_state.region}</div></div>
 </div>
 <div style="font-size:.85rem;opacity:.7;margin:-8px 0 12px 2px">📊 Data: <b>{data_name}</b> · results on
 {R['days']:.0f} days the AI never saw during training</div>""", unsafe_allow_html=True)
